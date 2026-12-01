@@ -1,0 +1,20 @@
+{
+  "run": "2026-12-01T07-47-14",
+  "instruction": "If the red object is on the left of the view, rotate right; if it's on the right, rotate left.",
+  "seconds": 21.1,
+  "ended_by": "max_steps",
+  "success_claimed": null,
+  "agent_summary": null,
+  "model_turns": 15,
+  "tool_calls": 10,
+  "invalid_or_failed_calls": 0,
+  "final_pan_deg": 60,
+  "final_tilt_deg": 90,
+  "last_observation": {
+    "found": true,
+    "x": 0.466,
+    "y": -0.304,
+    "area": 0.363
+  },
+  "centered_by_last_observation": false
+}

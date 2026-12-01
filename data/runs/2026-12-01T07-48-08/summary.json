@@ -1,0 +1,6 @@
+{
+  "run": "2026-12-01T07-48-08",
+  "instruction": "If the red object is on the left of the view, rotate right; if it's on the right, rotate left.",
+  "seconds": 11.8,
+  "ended_by": "interrupt"
+}
