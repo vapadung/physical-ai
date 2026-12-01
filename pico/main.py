@@ -21,7 +21,7 @@ from machine import Pin, PWM, ADC
 
 # ---------------- pin map (Maker Pi Pico) ----------------
 PAN_PIN, TILT_PIN, DIAL_PIN = 2, 3, 4   # header pins; Grove 2/3 left unused
-PIR_PIN = 6                             # header pin; PIR OUT is 3.3 V on most modules (check yours)
+PIR_PIN = 7                             # Grove 4 signal (D1) is on GP7; GP6 is the unused NC line
 KNOB_ADC = 26                           # Grove 6 (GP26 = ADC0), Grove rotary angle sensor
 TH_DATA, TH_SCL = 8, 9                  # Grove 5: DHT11/DHT22 data on GP8, or DHT20 I2C0 SDA=GP8 SCL=GP9
 BUZZER_PIN = 18                         # on-board piezo (check the mute switch)
