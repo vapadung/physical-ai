@@ -1,5 +1,5 @@
 .env
-venv/
+.venv/
 calib_frame.jpg
 calib_mask.jpg
 cam_test.jpg
