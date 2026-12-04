@@ -1,5 +1,6 @@
 .env
 .venv/
+pi/__pycache__
 calib_frame.jpg
 calib_mask.jpg
 cam_test.jpg
