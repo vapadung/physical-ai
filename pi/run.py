@@ -29,6 +29,7 @@ def main():
         sys.exit("no instruction")
 
     pico = PicoLink(port=config.PICO_PORT)
+    pico.cmd("RESUME")                     # clear a STOP latch left by an earlier Ctrl-C
     cam = Camera()
     log = Logger(instruction)
     rec = None if a.no_video else Recorder(cam, log.dir / "run.mp4").start()

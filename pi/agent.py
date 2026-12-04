@@ -8,40 +8,48 @@ from openai import BadRequestError, OpenAI
 import config
 from tools import ACT, END, KIND, SCHEMAS, SENSE
 
-SYSTEM = f"""You control a camera mounted on a pan-tilt bracket, through tools. The Raspberry Pi Pico moves the servos.
-Geometry: pan {config.PAN_LIMITS[0]}-{config.PAN_LIMITS[1]} deg and tilt {config.TILT_LIMITS[0]}-{config.TILT_LIMITS[1]} deg, \
-home = pan {config.HOME[0]} / tilt {config.HOME[1]}. rotate_pan_by with a positive delta turns the camera view to the RIGHT; \
-rotate_tilt_by positive turns it UP. The lens covers about {config.FOV_H_DEG:.0f} deg horizontally and {config.FOV_V_DEG:.0f} deg \
-vertically, so x=+-1.0 is about {config.FOV_H_DEG/2:.0f} deg from the centre of the view (y=+-1.0 about {config.FOV_V_DEG/2:.0f} deg).
-Think about what a camera rotation does to where the object appears in the image.
-Colours available: {', '.join(config.COLORS)}. "Centered" means |x| <= {config.CENTER_TOL} (and |y| <= {config.CENTER_TOL} when tilt is relevant).
+SYSTEM = f"""You control a camera mounted on a pan servo, through tools. The Raspberry Pi Pico moves the servo.
+Geometry: pan {config.PAN_LIMITS[0]}-{config.PAN_LIMITS[1]} deg, home = {config.HOME[0]} (straight ahead). \
+rotate_pan_by with a positive delta turns the camera view to the RIGHT, so objects in the image move LEFT (x decreases); \
+a negative delta turns the view LEFT, so objects move RIGHT (x increases). The lens covers about {config.FOV_H_DEG:.0f} deg \
+horizontally, so x=+-1.0 is about {config.FOV_H_DEG/2:.0f} deg from the centre of the view: to centre an object at x, turn by \
+roughly x * {config.FOV_H_DEG/2:.0f} deg towards it.
+Colours available: {', '.join(config.COLORS)}. "Centered" means |x| <= {config.CENTER_TOL}. Only horizontal position (x) matters.
 
 Rules:
 - Follow the user's instruction using what you OBSERVE, not assumptions. The scene may change while you work.
 - Observe first (find_object / read_sensors) before choosing an action.
 - After EVERY physical action, observe again to verify the result before deciding whether to continue.
-- Use proportionally smaller steps as the object gets closer to the centre. If the object is not visible, decide how to search.
+- If an observation shows the object moved the opposite way to what you expected, trust the observation and reverse.
+- If the object is not visible, decide how to search.
 - Include a one-sentence rationale with each action. Never claim a result you have not observed.
-- Only call finish after a NEW observation verified the outcome, or after you decided the goal cannot be achieved \
-(then success=false). You have at most {config.MAX_STEPS} turns."""
+- As soon as a NEW observation shows the goal is met, call finish(success=true). Do not keep adjusting.
+- Call finish(success=false) once you decide the goal cannot be achieved. You have at most {config.MAX_STEPS} turns.
+- Every turn must be a tool call."""
 
 
 def _chat(client, messages, extra):
-    try:
-        return client.chat.completions.create(model=config.MODEL, messages=messages, tools=SCHEMAS, **extra), extra
-    except BadRequestError as e:
-        if extra:                                   # endpoint rejected reasoning_effort: retry without it
-            print(f"! {str(e)[:100]} -> retrying without reasoning_effort")
-            return client.chat.completions.create(model=config.MODEL, messages=messages, tools=SCHEMAS), {}
-        raise
+    """extra holds optional keys (tool_choice, reasoning_effort). If the endpoint rejects one, drop it and retry."""
+    while True:
+        try:
+            return client.chat.completions.create(model=config.MODEL, messages=messages, tools=SCHEMAS, **extra), extra
+        except BadRequestError as e:
+            if not extra:
+                raise
+            drop = next((k for k in extra if k in str(e)), next(iter(extra)))
+            print(f"! endpoint rejected '{drop}' ({str(e)[:80]}) -> retrying without it")
+            extra = {k: v for k, v in extra.items() if k != drop}
 
 
 def run_agent(instruction, tools, logger, max_steps=None):
     max_steps = max_steps or config.MAX_STEPS
     client = OpenAI()
-    extra = {"reasoning_effort": config.REASONING_EFFORT} if config.REASONING_EFFORT else {}
+    extra = {"tool_choice": "required"}                       # no turns wasted on text replies
+    if config.REASONING_EFFORT:
+        extra["reasoning_effort"] = config.REASONING_EFFORT
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": instruction}]
     acted_since_obs, n_calls, n_invalid, ended = False, 0, 0, "max_steps"
+    last_act_failed = False
     finish_args = None
 
     print(f"\n> {instruction}\n  run dir: {logger.dir}\n")
@@ -79,7 +87,11 @@ def run_agent(instruction, tools, logger, max_steps=None):
                 result = {"ok": False, "error": "invalid tool call (unknown tool or bad JSON arguments)"}
                 n_invalid += 1
             elif name == "finish":
-                if acted_since_obs:
+                if last_act_failed and (args or {}).get("success"):
+                    result = {"ok": False, "error": "Rejected: your last action failed, so the camera did not move as "
+                                                    "intended. Fix that or call finish with success=false."}
+                    n_invalid += 1
+                elif acted_since_obs:
                     result = {"ok": False, "error": "Rejected: you acted but have not observed since. "
                                                     "Call find_object or read_sensors to verify first."}
                     n_invalid += 1
@@ -89,6 +101,10 @@ def run_agent(instruction, tools, logger, max_steps=None):
                     ended = "finish"
             else:
                 result = tools.execute(name, args)
+                if kind == ACT:
+                    last_act_failed = not result.get("ok")
+                if "STOPPED" in str(result.get("error", "")):
+                    ended = "pico_stopped"                         # hardware refused: end honestly, never claim success
                 if kind == ACT and result.get("ok"):
                     acted_since_obs = True
                 elif kind == SENSE and "error" not in result:
@@ -104,16 +120,16 @@ def run_agent(instruction, tools, logger, max_steps=None):
                          awaiting_check=acted_since_obs)
             print(f"[{step}] {kind:5} {name} {args} -> {result}" + (f"  [{frame}]" if frame else ""))
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
-            if ended == "finish":
+            if ended in ("finish", "pico_stopped"):
                 break
-        if ended == "finish":
+        if ended in ("finish", "pico_stopped"):
             break
 
     last = tools.last_find or {}
     out = logger.summary(
         ended_by=ended, success_claimed=(finish_args or {}).get("success"),
         agent_summary=(finish_args or {}).get("summary"), model_turns=step, tool_calls=n_calls,
-        invalid_or_failed_calls=n_invalid, final_pan_deg=tools.pan, final_tilt_deg=tools.tilt,
+        invalid_or_failed_calls=n_invalid, final_pan_deg=tools.pan,
         last_observation={k: last.get(k) for k in ("found", "x", "y", "area")},
         centered_by_last_observation=bool(last.get("found") and abs(last["x"]) <= config.CENTER_TOL))
     print(f"\n== {ended}: {out['agent_summary']}\n== last observation: {out['last_observation']}  "

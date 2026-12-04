@@ -20,7 +20,7 @@ PICO_PORT = os.getenv("PICO_PORT")                        # None = auto (first /
 PAN_LIMITS = (20, 160)       # must match pico/main.py LIMITS
 TILT_LIMITS = (50, 130)
 HOME = (90, 90)              # (pan, tilt) straight ahead
-PAN_SIGN = +1                # +1 if INCREASING the pan servo angle turns the camera view to the RIGHT, else -1
+PAN_SIGN = +1                # CHECK FIRST: in pico_link.py send PAN 90 then PAN 120. View turns RIGHT -> +1, LEFT -> -1.
 TILT_SIGN = +1               # +1 if INCREASING the tilt servo angle turns the camera view UP, else -1
 FOV_H_DEG = 54.0             # placeholder: measure it (rotate by a known angle, see how far a marker shifts)
 FOV_V_DEG = 41.0
