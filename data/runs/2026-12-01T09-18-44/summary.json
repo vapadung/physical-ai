@@ -1,0 +1,20 @@
+{
+  "run": "2026-12-01T09-18-44",
+  "instruction": "If the red object is on the left of the view, rotate right; if it's on the right, rotate left.",
+  "seconds": 24.6,
+  "ended_by": "finish",
+  "success_claimed": true,
+  "agent_summary": "Red object is centered in view within tolerance.",
+  "model_turns": 15,
+  "tool_calls": 14,
+  "invalid_or_failed_calls": 7,
+  "final_pan_deg": 75,
+  "final_tilt_deg": 90,
+  "last_observation": {
+    "found": true,
+    "x": -0.003,
+    "y": -0.014,
+    "area": 0.544
+  },
+  "centered_by_last_observation": true
+}

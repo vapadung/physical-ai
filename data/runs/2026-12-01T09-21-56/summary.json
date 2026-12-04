@@ -1,0 +1,20 @@
+{
+  "run": "2026-12-01T09-21-56",
+  "instruction": "Rotate until the red object is at the center of the view, then stop.",
+  "seconds": 27.8,
+  "ended_by": "max_steps",
+  "success_claimed": null,
+  "agent_summary": null,
+  "model_turns": 15,
+  "tool_calls": 15,
+  "invalid_or_failed_calls": 0,
+  "final_pan_deg": 38,
+  "final_tilt_deg": 90,
+  "last_observation": {
+    "found": true,
+    "x": 0.239,
+    "y": 0.085,
+    "area": 0.7144
+  },
+  "centered_by_last_observation": false
+}

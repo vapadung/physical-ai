@@ -1,0 +1,20 @@
+{
+  "run": "2026-12-01T09-30-33",
+  "instruction": "If someone is nearby, find the green paper and center it; if nobody is there, return the camera to the home position and beep.",
+  "seconds": 24.4,
+  "ended_by": "max_steps",
+  "success_claimed": null,
+  "agent_summary": null,
+  "model_turns": 15,
+  "tool_calls": 15,
+  "invalid_or_failed_calls": 1,
+  "final_pan_deg": 100,
+  "final_tilt_deg": 90,
+  "last_observation": {
+    "found": false,
+    "x": null,
+    "y": null,
+    "area": null
+  },
+  "centered_by_last_observation": false
+}

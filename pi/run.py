@@ -13,6 +13,7 @@ from agent import run_agent
 from camera import Camera
 from logger import Logger
 from pico_link import PicoLink
+from recorder import Recorder, annotated_video
 from tools import Tools
 
 
@@ -21,6 +22,7 @@ def main():
     ap.add_argument("instruction", nargs="?")
     ap.add_argument("--home", action="store_true", help="move the camera to the home position before starting")
     ap.add_argument("--max-steps", type=int, default=config.MAX_STEPS)
+    ap.add_argument("--no-video", action="store_true", help="do not record run.mp4 / annotated.mp4")
     a = ap.parse_args()
     instruction = a.instruction or input("Instruction: ").strip()
     if not instruction:
@@ -29,6 +31,7 @@ def main():
     pico = PicoLink(port=config.PICO_PORT)
     cam = Camera()
     log = Logger(instruction)
+    rec = None if a.no_video else Recorder(cam, log.dir / "run.mp4").start()
     try:
         tools = Tools(pico, cam, log)
         if a.home:
@@ -39,6 +42,9 @@ def main():
         pico.stop()
         log.summary(ended_by="interrupt")
     finally:
+        if rec:
+            rec.stop()
+            annotated_video(log.dir)
         log.close()
         cam.close()
         pico.close()

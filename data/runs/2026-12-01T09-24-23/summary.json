@@ -1,0 +1,20 @@
+{
+  "run": "2026-12-01T09-24-23",
+  "instruction": "Find the green object and center it.",
+  "seconds": 28.5,
+  "ended_by": "max_steps",
+  "success_claimed": null,
+  "agent_summary": null,
+  "model_turns": 15,
+  "tool_calls": 15,
+  "invalid_or_failed_calls": 0,
+  "final_pan_deg": 40,
+  "final_tilt_deg": 90,
+  "last_observation": {
+    "found": true,
+    "x": 0.237,
+    "y": 0.045,
+    "area": 0.7105
+  },
+  "centered_by_last_observation": false
+}
